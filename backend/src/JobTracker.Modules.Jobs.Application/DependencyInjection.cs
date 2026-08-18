@@ -11,7 +11,11 @@ public static class DependencyInjection
     {
         var assembly = Assembly.GetExecutingAssembly();
 
-        services.AddMediatR(configuration => configuration.RegisterServicesFromAssembly(assembly));
+        services.AddMediatR(configuration =>
+        {
+            configuration.RegisterServicesFromAssembly(assembly);
+            configuration.AddOpenBehavior(typeof(Behaviors.ValidationBehavior<,>));
+        });
         services.AddValidatorsFromAssemblyContaining<CreateJobCommandValidator>();
 
         return services;

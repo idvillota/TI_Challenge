@@ -8,25 +8,15 @@ export type DeepReadonly<T> =
   T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } :
   T;
 
-
-type IsTuple<T> = T extends readonly unknown[]
-  ? number extends T['length']
-    ? false
-    : true
-  : false;
-
-type PathKeysImpl<T, Prefix extends string = ''> =
-  T extends Primitive ? never :
-  IsTuple<T> extends true ? Prefix :
-  T extends readonly (infer U)[] ? PathKeysImpl<U, Prefix> :
-  {
-    [K in keyof T & string]:
-      T[K] extends Primitive
-        ? `${Prefix}${K}`
-        : `${Prefix}${K}` | PathKeysImpl<T[K], `${Prefix}${K}.`>
-  }[keyof T & string];
-
-export type PathKeys<T> = PathKeysImpl<T>;
+export type PathKeys<T> = {
+  [K in keyof T & string]: T[K] extends Primitive
+    ? K
+    : T[K] extends ReadonlyArray<unknown>
+      ? K
+      : T[K] extends object
+        ? `${K}.${PathKeys<T[K]>}`
+        : K
+}[keyof T & string];
 
 export type EventMap = Record<string, unknown>;
 
@@ -39,20 +29,22 @@ export interface TypedEventEmitter<Events extends EventMap> {
 }
 
 export function createTypedEventEmitter<Events extends EventMap>(): TypedEventEmitter<Events> {
-  const listeners = new Map<keyof Events & string, Set<EventHandler<Events[keyof Events & string]>>>();
+  const listeners: Partial<{ [K in keyof Events & string]: Set<EventHandler<Events[K]>> }> = {};
 
   return {
     on(event, handler) {
-      const handlers = listeners.get(event) ?? new Set();
-      handlers.add(handler as EventHandler<Events[keyof Events & string]>);
-      listeners.set(event, handlers);
+      const existing = listeners[event] ?? new Set<EventHandler<Events[typeof event]>>();
+      existing.add(handler);
+      listeners[event] = existing;
     },
     emit(event, payload) {
-      const handlers = listeners.get(event);
-      handlers?.forEach((handler) => handler(payload as Events[keyof Events & string]));
+      const handlers = listeners[event];
+      handlers?.forEach((handler) => {
+        handler(payload);
+      });
     },
     off(event, handler) {
-      listeners.get(event)?.delete(handler as EventHandler<Events[keyof Events & string]>);
+      listeners[event]?.delete(handler);
     },
   };
 }

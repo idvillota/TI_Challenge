@@ -12,6 +12,7 @@ export function useFilterJobs(
       filters,
       onStatusChange: (status: JobFilters['status']) => setFilters({ status }),
       onSearchChange: (search: string) => setFilters({ search }),
+      onDateRangeChange: (range: { fromDate: string; toDate: string }) => setFilters(range),
     }),
     [filters, setFilters],
   );

@@ -5,7 +5,7 @@ import { useJobsStore } from '@/shared/stores/jobs.store';
 import type { JobStatus } from '@/domain/job/job-state';
 import { completeJobAction } from '../actions/complete-job.action';
 
-export function useCompleteJob(onSuccess: () => void) {
+export function useCompleteJob(onSuccess: (jobId: string) => void) {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const applyOptimisticStatus = useJobsStore((state) => state.applyOptimisticStatus);
@@ -30,7 +30,7 @@ export function useCompleteJob(onSuccess: () => void) {
 
     try {
       await completeJobAction(selectedJobId, 'https://example.com/signature.png');
-      onSuccess();
+      onSuccess(selectedJobId);
       close();
     } catch {
       rollbackOptimisticStatus(selectedJobId);

@@ -2,61 +2,24 @@
 
 import { useReducer } from 'react';
 import { createJobAction } from '../actions/create-job.action';
-
-export type CreateJobFormState = {
-  title: string;
-  description: string;
-  street: string;
-  city: string;
-  state: string;
-  zipCode: string;
-  customerId: string;
-  error: string | null;
-  isSubmitting: boolean;
-};
-
-type CreateJobAction =
-  | { type: 'update'; field: keyof Omit<CreateJobFormState, 'error' | 'isSubmitting'>; value: string }
-  | { type: 'submit_start' }
-  | { type: 'submit_success' }
-  | { type: 'submit_error'; message: string };
-
-const initialState: CreateJobFormState = {
-  title: '',
-  description: '',
-  street: '',
-  city: '',
-  state: '',
-  zipCode: '',
-  customerId: '22222222-2222-2222-2222-222222222222',
-  error: null,
-  isSubmitting: false,
-};
-
-function reducer(state: CreateJobFormState, action: CreateJobAction): CreateJobFormState {
-  switch (action.type) {
-    case 'update':
-      return { ...state, [action.field]: action.value, error: null };
-    case 'submit_start':
-      return { ...state, isSubmitting: true, error: null };
-    case 'submit_success':
-      return { ...initialState };
-    case 'submit_error':
-      return { ...state, isSubmitting: false, error: action.message };
-    default:
-      return state;
-  }
-}
+import {
+  createJobReducer,
+  initialCreateJobState,
+  validateCreateJob,
+} from './create-job.reducer';
 
 export function useCreateJob(onSuccess: () => void) {
-  const [state, dispatch] = useReducer(reducer, initialState);
+  const [state, dispatch] = useReducer(createJobReducer, initialCreateJobState);
 
-  const updateField = (field: keyof Omit<CreateJobFormState, 'error' | 'isSubmitting'>, value: string) =>
-    dispatch({ type: 'update', field, value });
+  const updateField = (
+    field: 'title' | 'description' | 'street' | 'city' | 'state' | 'zipCode' | 'customerId',
+    value: string,
+  ) => dispatch({ type: 'update', field, value });
 
   const submit = async () => {
-    if (!state.title.trim()) {
-      dispatch({ type: 'submit_error', message: 'Title is required' });
+    const validationError = validateCreateJob(state);
+    if (validationError) {
+      dispatch({ type: 'submit_error', message: validationError });
       return;
     }
 

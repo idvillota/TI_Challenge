@@ -33,14 +33,12 @@ internal sealed class CreateJobCommandHandler(
         }
 
         var job = jobResult.Value;
-
-        if (request.ScheduledDate.HasValue && request.AssigneeId.HasValue)
+        var scheduledDate = request.ScheduledDate ?? DateTime.UtcNow.AddDays(1);
+        var assigneeId = request.AssigneeId ?? Guid.Parse("33333333-3333-3333-3333-333333333333");
+        var scheduleResult = job.Schedule(scheduledDate, assigneeId);
+        if (scheduleResult.IsFailure)
         {
-            var scheduleResult = job.Schedule(request.ScheduledDate.Value, request.AssigneeId.Value);
-            if (scheduleResult.IsFailure)
-            {
-                return Result.Failure<Guid>(scheduleResult.Error);
-            }
+            return Result.Failure<Guid>(scheduleResult.Error);
         }
 
         await jobRepository.AddAsync(job, cancellationToken);

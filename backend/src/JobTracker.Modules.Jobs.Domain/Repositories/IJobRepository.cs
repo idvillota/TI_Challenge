@@ -12,11 +12,28 @@ public sealed record JobSearchCriteria(
     DateTime? ToDate,
     Guid? AssigneeId,
     int Page,
-    int PageSize);
+    int PageSize,
+    DateTime? CursorCreatedAt = null,
+    Guid? CursorId = null);
+
+public sealed record JobSearchItem(
+    Guid Id,
+    string Title,
+    string Description,
+    JobStatus Status,
+    string Street,
+    string City,
+    string State,
+    string ZipCode,
+    DateTime? ScheduledDate,
+    Guid? AssigneeId,
+    Guid CustomerId,
+    int PhotoCount,
+    DateTime CreatedAt);
 
 public interface IJobRepository
 {
     Task<Job?> GetByIdAsync(Guid id, Guid organizationId, CancellationToken cancellationToken = default);
     Task AddAsync(Job job, CancellationToken cancellationToken = default);
-    Task<PagedList<Job>> SearchAsync(JobSearchCriteria criteria, CancellationToken cancellationToken = default);
+    Task<PagedList<JobSearchItem>> SearchAsync(JobSearchCriteria criteria, CancellationToken cancellationToken = default);
 }

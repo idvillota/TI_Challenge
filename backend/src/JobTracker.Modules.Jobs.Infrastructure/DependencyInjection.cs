@@ -1,9 +1,11 @@
 using Hangfire;
 using Hangfire.PostgreSql;
+using JobTracker.Modules.Billing;
 using JobTracker.Modules.Jobs.Application;
 using JobTracker.Modules.Jobs.Application.Abstractions;
 using JobTracker.Modules.Jobs.Domain.Repositories;
 using JobTracker.Modules.Jobs.Infrastructure.BackgroundJobs;
+using JobTracker.Modules.Jobs.Infrastructure.Notifications;
 using JobTracker.Modules.Jobs.Infrastructure.Persistence;
 using JobTracker.Modules.Jobs.Infrastructure.Persistence.Repositories;
 using Microsoft.AspNetCore.Builder;
@@ -31,6 +33,8 @@ public static class DependencyInjection
         services.AddScoped<IJobRepository, JobRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<OutboxProcessorJob>();
+        services.AddScoped<IInvoiceGenerationService, InvoiceGenerationService>();
+        services.AddScoped<ICustomerNotificationService, SendGridCustomerNotificationService>();
 
         services.AddHangfire(config => config
             .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)

@@ -1,4 +1,8 @@
 using FluentAssertions;
+using JobTracker.Modules.Jobs.Application.Jobs.Commands.CompleteJob;
+using JobTracker.Modules.Jobs.Application.Jobs.Commands.CreateJob;
+using JobTracker.Modules.Jobs.Application.Jobs.Queries.SearchJobs;
+using JobTracker.Modules.Jobs.Domain.Aggregates;
 using NetArchTest.Rules;
 
 namespace JobTracker.Architecture.Tests;
@@ -8,7 +12,7 @@ public class ArchitectureTests
     [Fact]
     public void CommandHandlers_ShouldBeInternalSealedAndEndWithCommandHandler()
     {
-        var result = Types.InAssembly(typeof(JobTracker.Modules.Jobs.Application.Jobs.Commands.CreateJob.CreateJobCommandHandler).Assembly)
+        var result = Types.InAssembly(typeof(CreateJobCommandHandler).Assembly)
             .That()
             .HaveNameEndingWith("CommandHandler")
             .Should()
@@ -19,9 +23,50 @@ public class ArchitectureTests
     }
 
     [Fact]
-    public void Domain_ShouldNotReference_Infrastructure()
+    public void QueryHandlers_ShouldBeInternalSealedAndEndWithQueryHandler()
     {
-        var result = Types.InAssembly(typeof(JobTracker.Modules.Jobs.Domain.Aggregates.Job).Assembly)
+        var result = Types.InAssembly(typeof(SearchJobsQueryHandler).Assembly)
+            .That()
+            .HaveNameEndingWith("QueryHandler")
+            .Should()
+            .BeSealed()
+            .GetResult();
+
+        result.IsSuccessful.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Commands_ShouldBeSealedAndEndWithCommand()
+    {
+        var result = Types.InAssembly(typeof(CompleteJobCommand).Assembly)
+            .That()
+            .HaveNameEndingWith("Command")
+            .And()
+            .AreNotNested()
+            .Should()
+            .BeSealed()
+            .GetResult();
+
+        result.IsSuccessful.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Domain_ShouldNotReference_InfrastructureOrApplication()
+    {
+        var result = Types.InAssembly(typeof(Job).Assembly)
+            .ShouldNot()
+            .HaveDependencyOnAny(
+                "JobTracker.Modules.Jobs.Infrastructure",
+                "JobTracker.Modules.Jobs.Application")
+            .GetResult();
+
+        result.IsSuccessful.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Application_ShouldNotReference_Infrastructure()
+    {
+        var result = Types.InAssembly(typeof(CreateJobCommand).Assembly)
             .ShouldNot()
             .HaveDependencyOn("JobTracker.Modules.Jobs.Infrastructure")
             .GetResult();

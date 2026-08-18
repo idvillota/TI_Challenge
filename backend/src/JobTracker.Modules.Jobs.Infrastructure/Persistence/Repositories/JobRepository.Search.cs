@@ -1,4 +1,3 @@
-using JobTracker.Modules.Jobs.Domain.Aggregates;
 using JobTracker.Modules.Jobs.Domain.Repositories;
 using JobTracker.Shared.Pagination;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +6,9 @@ namespace JobTracker.Modules.Jobs.Infrastructure.Persistence.Repositories;
 
 internal sealed partial class JobRepository
 {
-    public async Task<PagedList<Job>> SearchAsync(JobSearchCriteria criteria, CancellationToken cancellationToken = default)
+    public async Task<PagedList<JobSearchItem>> SearchAsync(
+        JobSearchCriteria criteria,
+        CancellationToken cancellationToken = default)
     {
         var query = dbContext.Jobs
             .AsNoTracking()
@@ -41,14 +42,44 @@ internal sealed partial class JobRepository
             query = query.Where(job => job.AssigneeId == criteria.AssigneeId);
         }
 
-        var totalCount = await query.CountAsync(cancellationToken);
+        if (criteria.CursorCreatedAt.HasValue && criteria.CursorId.HasValue)
+        {
+            var cursorDate = criteria.CursorCreatedAt.Value;
+            var cursorId = criteria.CursorId.Value;
+            query = query.Where(job =>
+                job.CreatedAt < cursorDate ||
+                (job.CreatedAt == cursorDate && job.Id.CompareTo(cursorId) < 0));
+        }
 
-        var items = await query
+        var projected = query
             .OrderByDescending(job => job.CreatedAt)
-            .Skip((criteria.Page - 1) * criteria.PageSize)
+            .ThenByDescending(job => job.Id)
+            .Select(job => new JobSearchItem(
+                job.Id,
+                job.Title,
+                job.Description,
+                job.Status,
+                job.Address.Street,
+                job.Address.City,
+                job.Address.State,
+                job.Address.ZipCode,
+                job.ScheduledDate,
+                job.AssigneeId,
+                job.CustomerId,
+                job.Photos.Count,
+                job.CreatedAt));
+
+        var totalCount = await projected.CountAsync(cancellationToken);
+
+        if (!criteria.CursorCreatedAt.HasValue && criteria.Page > 1)
+        {
+            projected = projected.Skip((criteria.Page - 1) * criteria.PageSize);
+        }
+
+        var items = await projected
             .Take(criteria.PageSize)
             .ToListAsync(cancellationToken);
 
-        return new PagedList<Job>(items, totalCount, criteria.Page, criteria.PageSize);
+        return new PagedList<JobSearchItem>(items, totalCount, criteria.Page, criteria.PageSize);
     }
 }

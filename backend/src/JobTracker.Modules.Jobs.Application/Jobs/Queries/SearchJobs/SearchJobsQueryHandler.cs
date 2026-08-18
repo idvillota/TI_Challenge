@@ -11,7 +11,9 @@ internal sealed class SearchJobsQueryHandler(
     ICurrentOrganizationService organizationService)
     : IRequestHandler<SearchJobsQuery, Result<PagedList<JobResponse>>>
 {
-    public async Task<Result<PagedList<JobResponse>>> Handle(SearchJobsQuery request, CancellationToken cancellationToken)
+    public async Task<Result<PagedList<JobResponse>>> Handle(
+        SearchJobsQuery request,
+        CancellationToken cancellationToken)
     {
         var criteria = new JobSearchCriteria(
             organizationService.OrganizationId,
@@ -21,7 +23,9 @@ internal sealed class SearchJobsQueryHandler(
             request.ToDate,
             request.AssigneeId,
             request.Page,
-            request.PageSize);
+            request.PageSize,
+            request.CursorCreatedAt,
+            request.CursorId);
 
         var jobs = await jobRepository.SearchAsync(criteria, cancellationToken);
 
@@ -31,14 +35,14 @@ internal sealed class SearchJobsQueryHandler(
                 job.Title,
                 job.Description,
                 job.Status.ToString(),
-                job.Address.Street,
-                job.Address.City,
-                job.Address.State,
-                job.Address.ZipCode,
+                job.Street,
+                job.City,
+                job.State,
+                job.ZipCode,
                 job.ScheduledDate,
                 job.AssigneeId,
                 job.CustomerId,
-                job.Photos.Count,
+                job.PhotoCount,
                 job.CreatedAt))
             .ToList();
 

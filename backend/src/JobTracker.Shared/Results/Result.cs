@@ -28,6 +28,11 @@ public class Result
     public static Result<T> Failure<T>(Error error) => new(default!, false, error);
 }
 
+public readonly struct Unit
+{
+    public static readonly Unit Value = default;
+}
+
 public class Result<T> : Result
 {
     private readonly T? _value;

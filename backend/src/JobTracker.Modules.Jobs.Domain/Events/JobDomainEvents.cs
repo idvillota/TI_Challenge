@@ -6,7 +6,7 @@ namespace JobTracker.Modules.Jobs.Domain.Events;
 public sealed record JobCreatedDomainEvent(
     Guid JobId,
     Guid OrganizationId,
-    Guid AssigneeId,
+    Guid? AssigneeId,
     string Title) : IDomainEvent
 {
     public Guid Id { get; } = Guid.NewGuid();

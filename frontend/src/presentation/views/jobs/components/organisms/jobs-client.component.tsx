@@ -1,6 +1,7 @@
 'use client';
 
 import { CreateJobModal } from '../../features/create-job';
+import { CompleteJobModal } from '../../features/complete-job';
 import { FilterBar } from '../../features/filter-jobs';
 import { ErrorBoundary } from './error-boundary.component';
 import { useJobsPage } from '../../hooks/use-jobs-page.hook';
@@ -15,9 +16,12 @@ export function JobsClientShell({ initialJobs }: JobsClientShellProps) {
     filteredJobs,
     totalCompleted,
     isCreateOpen,
-    setIsCreateOpen,
+    openCreate,
+    closeCreate,
     filterBarValue,
+    createJob,
     completeJob,
+    selectedJob,
   } = useJobsPage({ initialJobs });
 
   return (
@@ -30,7 +34,7 @@ export function JobsClientShell({ initialJobs }: JobsClientShellProps) {
         <button
           className="rounded bg-blue-600 px-4 py-2 text-white"
           data-testid="open-create-job"
-          onClick={() => setIsCreateOpen(true)}
+          onClick={openCreate}
           type="button"
         >
           New Job
@@ -38,9 +42,10 @@ export function JobsClientShell({ initialJobs }: JobsClientShellProps) {
       </header>
 
       <FilterBar value={filterBarValue}>
-        <div className="mb-4 flex gap-3">
+        <div className="mb-4 flex flex-wrap gap-3">
           <FilterBar.Search />
           <FilterBar.Status />
+          <FilterBar.DateRange />
         </div>
       </FilterBar>
 
@@ -84,7 +89,13 @@ export function JobsClientShell({ initialJobs }: JobsClientShellProps) {
         )}
       </ErrorBoundary>
 
-      <CreateJobModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
+      <CreateJobModal form={createJob} isOpen={isCreateOpen} onClose={closeCreate} />
+      <CompleteJobModal
+        isOpen={completeJob.isOpen}
+        previousStatus={selectedJob?.status ?? 'draft'}
+        onClose={completeJob.close}
+        onSubmit={completeJob.submit}
+      />
     </section>
   );
 }

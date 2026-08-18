@@ -12,7 +12,9 @@ public sealed record SearchJobsQuery(
     DateTime? ToDate,
     Guid? AssigneeId,
     int Page = 1,
-    int PageSize = 20) : IRequest<Result<PagedList<JobResponse>>>;
+    int PageSize = 20,
+    DateTime? CursorCreatedAt = null,
+    Guid? CursorId = null) : IRequest<Result<PagedList<JobResponse>>>;
 
 public sealed record JobResponse(
     Guid Id,

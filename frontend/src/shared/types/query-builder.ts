@@ -4,6 +4,7 @@ type QueryShape<TSelected extends string> = {
   selected: TSelected[];
   wheres: string[];
   orders: string[];
+  params: unknown[];
   limitValue?: number;
 };
 
@@ -14,7 +15,7 @@ export class QueryBuilder<
   private readonly shape: QueryShape<TSelected>;
 
   constructor(shape?: QueryShape<TSelected>) {
-    this.shape = shape ?? { selected: [] as TSelected[], wheres: [], orders: [] };
+    this.shape = shape ?? { selected: [] as TSelected[], wheres: [], orders: [], params: [] };
   }
 
   select<K extends keyof T & string>(...fields: K[]): QueryBuilder<T, K> {
@@ -22,6 +23,7 @@ export class QueryBuilder<
       selected: fields,
       wheres: [],
       orders: [],
+      params: [],
       limitValue: this.shape.limitValue,
     });
   }
@@ -29,11 +31,12 @@ export class QueryBuilder<
   where<K extends TSelected>(
     field: K,
     operator: WhereOperator,
-    _value: T[K] extends Date ? Date : T[K],
+    value: T[K] extends Date ? Date : T[K],
   ): QueryBuilder<T, TSelected> {
     return new QueryBuilder<T, TSelected>({
       ...this.shape,
       wheres: [...this.shape.wheres, `${field} ${operator} ?`],
+      params: [...this.shape.params, value],
     });
   }
 
@@ -59,8 +62,8 @@ export class QueryBuilder<
     const whereClause = this.shape.wheres.length > 0 ? ` WHERE ${this.shape.wheres.join(' AND ')}` : '';
     const orderClause = this.shape.orders.length > 0 ? ` ORDER BY ${this.shape.orders.join(', ')}` : '';
     const limitClause = this.shape.limitValue ? ` LIMIT ${this.shape.limitValue}` : '';
-    const query = `SELECT ${fields} FROM jobs${whereClause}${orderClause}${limitClause}` as `SELECT ${string}`;
+    const sql: `SELECT ${string}` = `SELECT ${fields} FROM jobs${whereClause}${orderClause}${limitClause}`;
 
-    return { query, params: [] };
+    return { query: sql, params: this.shape.params };
   }
 }

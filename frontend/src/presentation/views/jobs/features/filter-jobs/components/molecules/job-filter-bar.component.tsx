@@ -7,6 +7,7 @@ type FilterBarContextValue = {
   filters: JobFilters;
   onStatusChange: (status: JobFilters['status']) => void;
   onSearchChange: (search: string) => void;
+  onDateRangeChange: (range: { fromDate: string; toDate: string }) => void;
 };
 
 const FilterBarContext = createContext<FilterBarContextValue | null>(null);
@@ -57,4 +58,28 @@ function Search() {
   );
 }
 
-export const FilterBar = Object.assign(Root, { Status, Search });
+function DateRange() {
+  const { filters, onDateRangeChange } = useFilterBarContext();
+  return (
+    <div className="flex gap-2">
+      <input
+        aria-label="From date"
+        className="rounded border px-3 py-2"
+        data-testid="filter-from-date"
+        type="date"
+        value={filters.fromDate}
+        onChange={(event) => onDateRangeChange({ fromDate: event.target.value, toDate: filters.toDate })}
+      />
+      <input
+        aria-label="To date"
+        className="rounded border px-3 py-2"
+        data-testid="filter-to-date"
+        type="date"
+        value={filters.toDate}
+        onChange={(event) => onDateRangeChange({ fromDate: filters.fromDate, toDate: event.target.value })}
+      />
+    </div>
+  );
+}
+
+export const FilterBar = Object.assign(Root, { Status, Search, DateRange });

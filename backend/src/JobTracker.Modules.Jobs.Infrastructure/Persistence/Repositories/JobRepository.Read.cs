@@ -10,6 +10,6 @@ internal sealed partial class JobRepository(JobsDbContext dbContext) : IJobRepos
 {
     public Task<Job?> GetByIdAsync(Guid id, Guid organizationId, CancellationToken cancellationToken = default) =>
         dbContext.Jobs
-            .Include("_photos")
+            .Include("Photos")
             .FirstOrDefaultAsync(job => job.Id == id && job.OrganizationId == organizationId, cancellationToken);
 }

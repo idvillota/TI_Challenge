@@ -16,15 +16,15 @@ export type Job = {
   photoCount: number;
 };
 
-type DraftState = { status: 'draft'; notes?: string };
-type ScheduledState = { status: 'scheduled'; scheduledDate: Date; assigneeId: string };
-type InProgressState = {
+export type DraftState = { status: 'draft'; notes?: string };
+export type ScheduledState = { status: 'scheduled'; scheduledDate: Date; assigneeId: string };
+export type InProgressState = {
   status: 'inProgress';
   startedAt: Date;
   assigneeId: string;
   photos: string[];
 };
-type CompletedState = {
+export type CompletedState = {
   status: 'completed';
   startedAt: Date;
   completedAt: Date;
@@ -32,7 +32,7 @@ type CompletedState = {
   photos: string[];
   signatureUrl: string;
 };
-type CancelledState = { status: 'cancelled'; cancelledAt: Date; reason: string };
+export type CancelledState = { status: 'cancelled'; cancelledAt: Date; reason: string };
 
 export type JobState =
   | DraftState
@@ -51,77 +51,59 @@ export type CompleteAction = {
 };
 export type CancelAction = { type: 'cancel'; cancelledAt: Date; reason: string };
 
-export type JobAction =
-  | ScheduleAction
-  | StartAction
-  | CompleteAction
-  | CancelAction;
+export type JobAction = ScheduleAction | StartAction | CompleteAction | CancelAction;
 
-type TransitionMap = {
-  draft: ScheduleAction;
-  scheduled: StartAction | CancelAction;
-  inProgress: CompleteAction | CancelAction;
-  completed: never;
-  cancelled: never;
-};
-
-export function transitionJob<S extends JobState['status']>(
-  current: Extract<JobState, { status: S }>,
-  action: TransitionMap[S],
-): JobState {
-  switch (current.status) {
-    case 'draft':
-      if (action.type === 'schedule') {
-        return {
-          status: 'scheduled',
-          scheduledDate: action.scheduledDate,
-          assigneeId: action.assigneeId,
-        };
-      }
-      break;
-    case 'scheduled':
-      if (action.type === 'start') {
-        const scheduled = current as Extract<JobState, { status: 'scheduled' }>;
-        return {
-          status: 'inProgress',
-          startedAt: action.startedAt,
-          assigneeId: scheduled.assigneeId,
-          photos: [],
-        };
-      }
-      if (action.type === 'cancel') {
-        return {
-          status: 'cancelled',
-          cancelledAt: action.cancelledAt,
-          reason: action.reason,
-        };
-      }
-      break;
-    case 'inProgress':
-      if (action.type === 'complete') {
-        const inProgress = current as Extract<JobState, { status: 'inProgress' }>;
-        return {
-          status: 'completed',
-          startedAt: inProgress.startedAt,
-          completedAt: action.completedAt,
-          assigneeId: inProgress.assigneeId,
-          photos: action.photos,
-          signatureUrl: action.signatureUrl,
-        };
-      }
-      if (action.type === 'cancel') {
-        return {
-          status: 'cancelled',
-          cancelledAt: action.cancelledAt,
-          reason: action.reason,
-        };
-      }
-      break;
-    default:
-      break;
+export function transitionJob(current: DraftState, action: ScheduleAction): ScheduledState;
+export function transitionJob(current: ScheduledState, action: StartAction): InProgressState;
+export function transitionJob(current: ScheduledState, action: CancelAction): CancelledState;
+export function transitionJob(current: InProgressState, action: CompleteAction): CompletedState;
+export function transitionJob(current: InProgressState, action: CancelAction): CancelledState;
+export function transitionJob(current: JobState, action: JobAction): JobState {
+  if (current.status === 'draft' && action.type === 'schedule') {
+    return {
+      status: 'scheduled',
+      scheduledDate: action.scheduledDate,
+      assigneeId: action.assigneeId,
+    };
   }
 
-  return current;
+  if (current.status === 'scheduled' && action.type === 'start') {
+    return {
+      status: 'inProgress',
+      startedAt: action.startedAt,
+      assigneeId: current.assigneeId,
+      photos: [],
+    };
+  }
+
+  if (current.status === 'scheduled' && action.type === 'cancel') {
+    return {
+      status: 'cancelled',
+      cancelledAt: action.cancelledAt,
+      reason: action.reason,
+    };
+  }
+
+  if (current.status === 'inProgress' && action.type === 'complete') {
+    return {
+      status: 'completed',
+      startedAt: current.startedAt,
+      completedAt: action.completedAt,
+      assigneeId: current.assigneeId,
+      photos: action.photos,
+      signatureUrl: action.signatureUrl,
+    };
+  }
+
+  if (current.status === 'inProgress' && action.type === 'cancel') {
+    return {
+      status: 'cancelled',
+      cancelledAt: action.cancelledAt,
+      reason: action.reason,
+    };
+  }
+
+  throw new Error(`Invalid transition from ${current.status} via ${action.type}`);
 }
 
 export function getJobSummary(state: JobState): string {

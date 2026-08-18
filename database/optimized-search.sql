@@ -1,3 +1,6 @@
+-- Cursor-based search for tenant jobs with FTS, status, date range, and photo counts.
+-- Cursor uses (created_at, id) for stable keyset pagination.
+
 WITH filtered_jobs AS (
     SELECT
         j.id,
@@ -23,3 +26,12 @@ WITH filtered_jobs AS (
     LIMIT :page_size
 )
 SELECT * FROM filtered_jobs;
+
+-- Indexing strategy:
+-- 1. (organization_id, status) — tenant isolation + status filter in one range scan
+-- 2. (organization_id, scheduled_date) — date-range dashboards
+-- 3. (organization_id, created_at DESC, id DESC) — keyset pagination without OFFSET
+-- 4. GIN(to_tsvector(title || description)) — full-text search
+--
+-- Cursor vs OFFSET: OFFSET N still reads/skips N rows. A keyset WHERE (created_at, id) < cursor
+-- seeks the index and reads only the next page, so cost stays O(page_size) as the table grows.

@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Hangfire;
+using JobTracker.Modules.Billing;
+using JobTracker.Modules.Jobs.Infrastructure.Notifications;
 using JobTracker.Modules.Jobs.Infrastructure.Persistence;
 using JobTracker.Modules.Jobs.IntegrationEvents;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +19,8 @@ public sealed class OutboxProcessorJob(
     {
         using var scope = scopeFactory.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<JobsDbContext>();
+        var invoices = scope.ServiceProvider.GetRequiredService<IInvoiceGenerationService>();
+        var notifications = scope.ServiceProvider.GetRequiredService<ICustomerNotificationService>();
 
         var messages = await dbContext.OutboxMessages
             .Where(message => message.ProcessedOn == null)
@@ -31,15 +35,24 @@ public sealed class OutboxProcessorJob(
                 var integrationEvent = JsonSerializer.Deserialize<JobCompletedIntegrationEvent>(message.Content);
                 if (integrationEvent is not null)
                 {
-                    // Idempotency key: JobId + CompletedAt ensures handlers skip duplicate processing.
-                    logger.LogInformation(
-                        "Dispatching {EventType} for job {JobId} with key {Key}",
-                        message.Type,
-                        integrationEvent.JobId,
-                        integrationEvent.IdempotencyKey);
+                    var alreadyProcessed = await dbContext.ProcessedMessages
+                        .AnyAsync(item => item.IdempotencyKey == integrationEvent.IdempotencyKey);
 
-                    await InvoiceGenerationHandler.HandleAsync(integrationEvent, logger);
-                    await CustomerNotificationHandler.HandleAsync(integrationEvent, logger);
+                    if (alreadyProcessed)
+                    {
+                        logger.LogInformation("Skipping duplicate dispatch for {Key}", integrationEvent.IdempotencyKey);
+                    }
+                    else
+                    {
+                        await invoices.GenerateForCompletedJobAsync(integrationEvent);
+                        await notifications.NotifyJobCompletedAsync(integrationEvent);
+
+                        dbContext.ProcessedMessages.Add(new ProcessedMessage
+                        {
+                            IdempotencyKey = integrationEvent.IdempotencyKey,
+                            ProcessedOn = DateTime.UtcNow
+                        });
+                    }
                 }
             }
 
@@ -47,31 +60,5 @@ public sealed class OutboxProcessorJob(
         }
 
         await dbContext.SaveChangesAsync();
-    }
-}
-
-internal static class InvoiceGenerationHandler
-{
-    private static readonly HashSet<string> ProcessedKeys = [];
-
-    public static Task HandleAsync(JobCompletedIntegrationEvent integrationEvent, ILogger logger)
-    {
-        if (!ProcessedKeys.Add(integrationEvent.IdempotencyKey))
-        {
-            logger.LogInformation("Skipping duplicate invoice for {Key}", integrationEvent.IdempotencyKey);
-            return Task.CompletedTask;
-        }
-
-        logger.LogInformation("Generating invoice for job {JobId}", integrationEvent.JobId);
-        return Task.CompletedTask;
-    }
-}
-
-internal static class CustomerNotificationHandler
-{
-    public static Task HandleAsync(JobCompletedIntegrationEvent integrationEvent, ILogger logger)
-    {
-        logger.LogInformation("Sending customer notification for job {JobId}", integrationEvent.JobId);
-        return Task.CompletedTask;
     }
 }

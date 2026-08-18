@@ -60,7 +60,7 @@ public sealed class Job : AggregateRoot<Guid>
         }
 
         var job = new Job(Guid.NewGuid(), title, description, address, customerId, organizationId);
-        job.RaiseDomainEvent(new JobCreatedDomainEvent(job.Id, job.OrganizationId, Guid.Empty, job.Title));
+        job.RaiseDomainEvent(new JobCreatedDomainEvent(job.Id, job.OrganizationId, null, job.Title));
         return Result.Success(job);
     }
 
@@ -80,7 +80,6 @@ public sealed class Job : AggregateRoot<Guid>
         ScheduledDate = scheduledDate;
         AssigneeId = assigneeId;
         UpdatedAt = DateTime.UtcNow;
-        RaiseDomainEvent(new JobCreatedDomainEvent(Id, OrganizationId, assigneeId, Title));
         return Result.Success();
     }
 
@@ -104,9 +103,9 @@ public sealed class Job : AggregateRoot<Guid>
             return Result.Failure(Error.Conflict("Cannot transition from a terminal state."));
         }
 
-        if (Status != JobStatus.InProgress && Status != JobStatus.Scheduled)
+        if (Status != JobStatus.InProgress)
         {
-            return Result.Failure(Error.Conflict("Job must be in progress or scheduled to complete."));
+            return Result.Failure(Error.Conflict("Only in-progress jobs can be completed."));
         }
 
         Status = JobStatus.Completed;

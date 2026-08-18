@@ -91,6 +91,18 @@ export const createFilteredJobsSelector =
           ? job.title.toLowerCase().includes(state.filters.search.toLowerCase())
           : true,
       )
+      .filter((job) => {
+        if (!state.filters.fromDate && !state.filters.toDate) {
+          return true;
+        }
+        if (!job.scheduledDate) {
+          return false;
+        }
+        const scheduled = job.scheduledDate.slice(0, 10);
+        const afterFrom = state.filters.fromDate ? scheduled >= state.filters.fromDate : true;
+        const beforeTo = state.filters.toDate ? scheduled <= state.filters.toDate : true;
+        return afterFrom && beforeTo;
+      })
       .sort((left, right) => {
         const field = state.sortConfig.field;
         const direction = state.sortConfig.direction === 'asc' ? 1 : -1;

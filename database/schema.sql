@@ -43,3 +43,9 @@ CREATE INDEX IF NOT EXISTS idx_jobs_org_status ON jobs.jobs (organization_id, st
 CREATE INDEX IF NOT EXISTS idx_jobs_org_scheduled ON jobs.jobs (organization_id, scheduled_date);
 CREATE INDEX IF NOT EXISTS idx_jobs_org_created ON jobs.jobs (organization_id, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_jobs_fts ON jobs.jobs USING GIN (to_tsvector('english', title || ' ' || COALESCE(description, '')));
+
+CREATE TABLE IF NOT EXISTS jobs.processed_messages (
+    idempotency_key TEXT PRIMARY KEY,
+    processed_on TIMESTAMPTZ NOT NULL
+);
+

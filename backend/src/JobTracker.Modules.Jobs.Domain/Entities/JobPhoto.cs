@@ -4,6 +4,11 @@ namespace JobTracker.Modules.Jobs.Domain.Entities;
 
 public sealed class JobPhoto : Entity<Guid>
 {
+    internal JobPhoto()
+    {
+        Url = string.Empty;
+    }
+
     private JobPhoto(Guid id, string url, DateTime capturedAt, string? caption)
     {
         Id = id;

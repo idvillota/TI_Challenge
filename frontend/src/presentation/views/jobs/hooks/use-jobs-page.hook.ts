@@ -1,12 +1,14 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type { Job } from '@/domain/job/job-state';
 import {
+  createFilteredJobsSelector,
   selectFilters,
-  selectOptimisticPatches,
   useJobsStore,
 } from '@/shared/stores/jobs.store';
+import { useCreateJob } from '../features/create-job';
 import { useFilterJobs } from '../features/filter-jobs';
 import { useCompleteJob } from '../features/complete-job';
 
@@ -15,28 +17,35 @@ type UseJobsPageParams = {
 };
 
 export function useJobsPage({ initialJobs }: UseJobsPageParams) {
+  const router = useRouter();
   const [jobs, setJobs] = useState(initialJobs);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const filters = useJobsStore(selectFilters);
-  const optimisticPatches = useJobsStore(selectOptimisticPatches);
   const setFilters = useJobsStore((state) => state.setFilters);
   const { value: filterBarValue } = useFilterJobs(filters, setFilters);
-  const completeJob = useCompleteJob(() => setJobs((current) => [...current]));
 
-  const filteredJobs = useMemo(() => {
-    const patches = new Map(
-      optimisticPatches.map((patch) => [patch.jobId, patch.nextStatus]),
+  useEffect(() => {
+    setJobs(initialJobs);
+  }, [initialJobs]);
+
+  const createJob = useCreateJob(() => {
+    setIsCreateOpen(false);
+    router.refresh();
+  });
+
+  const completeJob = useCompleteJob((jobId) => {
+    setJobs((current) =>
+      current.map((job) => (job.id === jobId ? { ...job, status: 'completed' } : job)),
     );
+    router.refresh();
+  });
 
-    return jobs
-      .map((job) => (patches.has(job.id) ? { ...job, status: patches.get(job.id)! } : job))
-      .filter((job) => (filters.status === 'all' ? true : job.status === filters.status))
-      .filter((job) =>
-        filters.search
-          ? job.title.toLowerCase().includes(filters.search.toLowerCase())
-          : true,
-      );
-  }, [jobs, filters, optimisticPatches]);
+  const filteredJobsSelector = useMemo(() => createFilteredJobsSelector(jobs), [jobs]);
+  const filteredJobs = useJobsStore(filteredJobsSelector);
+
+  const selectedJob = jobs.find((job) => job.id === completeJob.selectedJobId);
+  const closeCreate = useCallback(() => setIsCreateOpen(false), []);
+  const openCreate = useCallback(() => setIsCreateOpen(true), []);
 
   const totalCompleted = useMemo(
     () => filteredJobs.filter((job) => job.status === 'completed').length,
@@ -44,12 +53,14 @@ export function useJobsPage({ initialJobs }: UseJobsPageParams) {
   );
 
   return {
-    jobs,
     filteredJobs,
     totalCompleted,
     isCreateOpen,
-    setIsCreateOpen,
+    openCreate,
+    closeCreate,
     filterBarValue,
+    createJob,
     completeJob,
+    selectedJob,
   };
 }

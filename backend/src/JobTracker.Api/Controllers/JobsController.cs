@@ -1,14 +1,16 @@
-using JobTracker.Modules.Jobs.Application.Abstractions;
 using JobTracker.Modules.Jobs.Application.Jobs.Commands.CompleteJob;
 using JobTracker.Modules.Jobs.Application.Jobs.Commands.CreateJob;
 using JobTracker.Modules.Jobs.Application.Jobs.Queries.SearchJobs;
-using JobTracker.Modules.Jobs.Infrastructure;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using ContactsAbstractions = JobTracker.Modules.Contacts.Application.Abstractions;
+using JobsAbstractions = JobTracker.Modules.Jobs.Application.Abstractions;
 
 namespace JobTracker.Api.Services;
 
-public sealed class CurrentOrganizationService(IHttpContextAccessor httpContextAccessor) : ICurrentOrganizationService
+public sealed class CurrentOrganizationService(IHttpContextAccessor httpContextAccessor)
+    : JobsAbstractions.ICurrentOrganizationService,
+      ContactsAbstractions.ICurrentOrganizationService
 {
     public Guid OrganizationId
     {

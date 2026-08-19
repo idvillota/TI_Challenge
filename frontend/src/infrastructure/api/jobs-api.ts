@@ -40,6 +40,7 @@ function mapJobResponse(job: Record<string, unknown>): Job {
     scheduledDate: job.scheduledDate ? String(job.scheduledDate) : undefined,
     assigneeId: job.assigneeId ? String(job.assigneeId) : undefined,
     customerId: String(job.customerId),
+    contactName: job.contactName == null || job.contactName === '' ? null : String(job.contactName),
     photoCount: Number(job.photoCount ?? 0),
   };
 }

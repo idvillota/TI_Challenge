@@ -49,3 +49,16 @@ CREATE TABLE IF NOT EXISTS jobs.processed_messages (
     processed_on TIMESTAMPTZ NOT NULL
 );
 
+CREATE SCHEMA IF NOT EXISTS contacts;
+
+CREATE TABLE IF NOT EXISTS contacts.contacts (
+    id UUID PRIMARY KEY,
+    organization_id UUID NOT NULL,
+    full_name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    is_archived BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE INDEX IF NOT EXISTS idx_contacts_org ON contacts.contacts (organization_id);
+

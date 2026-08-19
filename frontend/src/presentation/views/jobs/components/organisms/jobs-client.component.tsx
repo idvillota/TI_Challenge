@@ -57,6 +57,7 @@ export function JobsClientShell({ initialJobs }: JobsClientShellProps) {
             <thead>
               <tr className="border-b text-left">
                 <th className="p-3">Title</th>
+                <th className="p-3">Contact</th>
                 <th className="p-3">Status</th>
                 <th className="p-3">Actions</th>
               </tr>
@@ -65,6 +66,9 @@ export function JobsClientShell({ initialJobs }: JobsClientShellProps) {
               {filteredJobs.map((job) => (
                 <tr className="border-b" data-testid="job-row" key={job.id}>
                   <td className="p-3">{job.title}</td>
+                  <td className="p-3" data-testid="job-contact-name">
+                    {job.contactName ?? 'Contact not found'}
+                  </td>
                   <td className="p-3" data-testid="job-status">
                     {job.status}
                   </td>

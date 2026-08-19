@@ -13,6 +13,7 @@ export type Job = {
   scheduledDate?: string;
   assigneeId?: string;
   customerId: string;
+  contactName: string | null;
   photoCount: number;
 };
 

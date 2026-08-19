@@ -9,6 +9,7 @@ const jobs: Job[] = [
     description: '',
     status: 'scheduled',
     customerId: 'c1',
+    contactName: 'Dana Reyes',
     photoCount: 0,
   },
   {
@@ -17,6 +18,7 @@ const jobs: Job[] = [
     description: '',
     status: 'completed',
     customerId: 'c1',
+    contactName: null,
     photoCount: 1,
   },
 ];

@@ -18,6 +18,8 @@
   <ItemGroup>
     <ProjectReference Include="..\JobTracker.Modules.Jobs.Infrastructure\JobTracker.Modules.Jobs.Infrastructure.csproj" />
     <ProjectReference Include="..\JobTracker.Modules.Jobs.Application\JobTracker.Modules.Jobs.Application.csproj" />
+    <ProjectReference Include="..\JobTracker.Modules.Contacts.Infrastructure\JobTracker.Modules.Contacts.Infrastructure.csproj" />
+    <ProjectReference Include="..\JobTracker.Modules.Contacts.Application\JobTracker.Modules.Contacts.Application.csproj" />
   </ItemGroup>
 
 </Project>

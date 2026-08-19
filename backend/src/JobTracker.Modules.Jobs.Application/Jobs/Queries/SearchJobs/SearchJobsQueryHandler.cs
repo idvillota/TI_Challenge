@@ -8,6 +8,7 @@ namespace JobTracker.Modules.Jobs.Application.Jobs.Queries.SearchJobs;
 
 internal sealed class SearchJobsQueryHandler(
     IJobRepository jobRepository,
+    IContactDirectory contactDirectory,
     ICurrentOrganizationService organizationService)
     : IRequestHandler<SearchJobsQuery, Result<PagedList<JobResponse>>>
 {
@@ -28,6 +29,11 @@ internal sealed class SearchJobsQueryHandler(
             request.CursorId);
 
         var jobs = await jobRepository.SearchAsync(criteria, cancellationToken);
+        var contactIds = jobs.Items.Select(job => job.CustomerId).Distinct().ToList();
+        var contactNames = await contactDirectory.GetNamesByIdsAsync(
+            contactIds,
+            organizationService.OrganizationId,
+            cancellationToken);
 
         var responses = jobs.Items
             .Select(job => new JobResponse(
@@ -42,6 +48,7 @@ internal sealed class SearchJobsQueryHandler(
                 job.ScheduledDate,
                 job.AssigneeId,
                 job.CustomerId,
+                contactNames.GetValueOrDefault(job.CustomerId),
                 job.PhotoCount,
                 job.CreatedAt))
             .ToList();

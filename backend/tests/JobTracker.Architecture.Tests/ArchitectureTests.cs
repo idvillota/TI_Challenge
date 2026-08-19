@@ -1,4 +1,7 @@
 using FluentAssertions;
+using JobTracker.Modules.Contacts.Application.Contacts.Commands.CreateContact;
+using JobTracker.Modules.Contacts.Application.Contacts.Queries.GetContacts;
+using JobTracker.Modules.Contacts.Domain.Aggregates;
 using JobTracker.Modules.Jobs.Application.Jobs.Commands.CompleteJob;
 using JobTracker.Modules.Jobs.Application.Jobs.Commands.CreateJob;
 using JobTracker.Modules.Jobs.Application.Jobs.Queries.SearchJobs;
@@ -69,6 +72,56 @@ public class ArchitectureTests
         var result = Types.InAssembly(typeof(CreateJobCommand).Assembly)
             .ShouldNot()
             .HaveDependencyOn("JobTracker.Modules.Jobs.Infrastructure")
+            .GetResult();
+
+        result.IsSuccessful.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ContactsCommandHandlers_ShouldBeInternalSealedAndEndWithCommandHandler()
+    {
+        var result = Types.InAssembly(typeof(CreateContactCommandHandler).Assembly)
+            .That()
+            .HaveNameEndingWith("CommandHandler")
+            .Should()
+            .BeSealed()
+            .GetResult();
+
+        result.IsSuccessful.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ContactsQueryHandlers_ShouldBeInternalSealedAndEndWithQueryHandler()
+    {
+        var result = Types.InAssembly(typeof(GetContactsQueryHandler).Assembly)
+            .That()
+            .HaveNameEndingWith("QueryHandler")
+            .Should()
+            .BeSealed()
+            .GetResult();
+
+        result.IsSuccessful.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ContactsDomain_ShouldNotReference_InfrastructureOrApplication()
+    {
+        var result = Types.InAssembly(typeof(Contact).Assembly)
+            .ShouldNot()
+            .HaveDependencyOnAny(
+                "JobTracker.Modules.Contacts.Infrastructure",
+                "JobTracker.Modules.Contacts.Application")
+            .GetResult();
+
+        result.IsSuccessful.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ContactsApplication_ShouldNotReference_Infrastructure()
+    {
+        var result = Types.InAssembly(typeof(CreateContactCommand).Assembly)
+            .ShouldNot()
+            .HaveDependencyOn("JobTracker.Modules.Contacts.Infrastructure")
             .GetResult();
 
         result.IsSuccessful.Should().BeTrue();

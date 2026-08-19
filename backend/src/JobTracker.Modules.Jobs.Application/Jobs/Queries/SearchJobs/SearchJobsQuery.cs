@@ -28,5 +28,6 @@ public sealed record JobResponse(
     DateTime? ScheduledDate,
     Guid? AssigneeId,
     Guid CustomerId,
+    string? ContactName,
     int PhotoCount,
     DateTime CreatedAt);

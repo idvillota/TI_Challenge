@@ -11,6 +11,13 @@ public sealed class Job : AggregateRoot<Guid>
 {
     private readonly List<JobPhoto> _photos = [];
 
+    private Job()
+    {
+        Title = null!;
+        Description = null!;
+        Address = null!;
+    }
+
     private Job(
         Guid id,
         string title,
